@@ -1,0 +1,182 @@
+# AI Agent Configuration for HashCat System
+
+# LLM Provider Settings
+llm:
+  # Default provider (deepseek, openai, anthropic, local)
+  default_provider: deepseek
+  
+  # Provider-specific configurations
+  providers:
+    deepseek:
+      base_url: "https://api.deepseek.com"
+      default_model: "deepseek-chat"
+      max_tokens: 4096
+      temperature: 0.3
+      timeout: 60
+      
+    openai:
+      base_url: "https://api.openai.com/v1"
+      default_model: "gpt-4-1106-preview"
+      max_tokens: 4096
+      temperature: 0.3
+      timeout: 60
+      
+    anthropic:
+      base_url: "https://api.anthropic.com"
+      default_model: "claude-3-sonnet-20240229"
+      max_tokens: 4096
+      temperature: 0.3
+      timeout: 60
+      
+    local:
+      base_url: "http://localhost:11434"
+      default_model: "llama2"
+      timeout: 120
+
+# AI Agent Behavior Settings
+agents:
+  cracking_agent:
+    max_iterations: 10
+    timeout_per_iteration: 300
+    retry_attempts: 3
+    reasoning_depth: "detailed"  # brief, standard, detailed
+    
+  password_expert:
+    analysis_depth: "comprehensive"  # basic, standard, comprehensive
+    include_statistics: true
+    suggest_wordlists: true
+
+# Security and Safety Settings
+security:
+  # Hash type restrictions
+  allowed_hash_types:
+    - "md5"
+    - "sha1" 
+    - "sha256"
+    - "sha512"
+    - "ntlm"
+    - "bcrypt"
+  
+  # Password complexity limits
+  max_password_length: 16
+  min_password_length: 1
+  
+  # Attack method restrictions
+  allowed_attack_types:
+    - "dictionary"
+    - "bruteforce"
+    - "mask"
+  
+  # Resource limits
+  max_concurrent_sessions: 5
+  max_session_duration: 7200  # 2 hours in seconds
+  max_keyspace_size: 1000000000  # 1 billion
+
+# Tool Configuration
+tools:
+  hashcat:
+    path: "hashcat"
+    timeout: 3600
+    temp_dir: "/tmp/hashcat_agent"
+    
+  wordlists:
+    # Common wordlist paths
+    default: "/usr/share/wordlists/rockyou.txt"
+    common_passwords: "/usr/share/wordlists/common-passwords.txt"
+    
+  rules:
+    # Common rules files
+    default: "/usr/share/hashcat/rules/best64.rule"
+    dive: "/usr/share/hashcat/rules/dive.rule"
+
+# Strategy Configuration
+strategies:
+  # Default attack sequence
+  default_sequence:
+    - type: "dictionary"
+      wordlist: "common_passwords"
+      timeout: 300
+      priority: 1
+      
+    - type: "dictionary" 
+      wordlist: "default"
+      rules: "default"
+      timeout: 900
+      priority: 2
+      
+    - type: "bruteforce"
+      charset: "?l?d"
+      min_length: 1
+      max_length: 8
+      timeout: 1800
+      priority: 3
+      
+    - type: "mask"
+      patterns:
+        - "?d?d?d?d?d?d"  # 6 digits
+        - "?l?l?l?l?d?d"  # 4 letters + 2 digits
+        - "?u?l?l?l?l?d?d" # Capital + 4 lower + 2 digits
+      timeout: 600
+      priority: 4
+
+  # Hash-specific strategies
+  hash_strategies:
+    md5:
+      prefer_dictionary: true
+      common_patterns:
+        - "?l?l?l?l?l?l?d?d"
+        - "?d?d?d?d?d?d?d?d"
+        - "?u?l?l?l?l?l?l?d"
+        
+    ntlm:
+      prefer_bruteforce: false
+      common_patterns:
+        - "?u?l?l?l?l?l?d?d"
+        - "?l?l?l?l?l?l?d?d"
+        
+    sha256:
+      skip_simple_attacks: true
+      focus_on_dictionary: true
+
+# Logging and Monitoring
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  
+  # Log different components separately
+  loggers:
+    ai_agent: "logs/ai_agent.log"
+    hashcat_tools: "logs/hashcat_tools.log" 
+    llm_client: "logs/llm_client.log"
+    
+  # Retention settings
+  max_file_size: "10MB"
+  backup_count: 5
+
+# Performance Tuning
+performance:
+  # Function call batching
+  batch_function_calls: true
+  max_batch_size: 3
+  
+  # Caching settings
+  cache_analysis_results: true
+  cache_ttl: 3600  # 1 hour
+  
+  # Resource monitoring
+  monitor_system_resources: true
+  cpu_threshold: 80  # Stop if CPU usage exceeds 80%
+  memory_threshold: 90  # Stop if memory usage exceeds 90%
+
+# Integration Settings
+integration:
+  # Web interface
+  web:
+    enable_real_time_updates: true
+    update_interval: 2  # seconds
+    
+  # External services
+  external_apis:
+    # Placeholder for future integrations
+    haveibeenpwned: false
+    virustotal: false

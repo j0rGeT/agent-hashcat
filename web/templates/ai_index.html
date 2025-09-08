@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 智能哈希破解系统 - Agent HashCat</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.1.3/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/ai_style.css') }}" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-brain"></i>
+                AI 智能哈希破解系统
+            </a>
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text">
+                    <i class="fas fa-circle text-success" id="connection-status"></i>
+                    <span id="connection-text">已连接</span>
+                </span>
+                <span class="navbar-text ms-3">
+                    <i class="fas fa-robot" id="ai-status"></i>
+                    <span id="ai-status-text">AI 未配置</span>
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- AI Configuration Card -->
+        <div class="row mb-4" id="config-section">
+            <div class="col-12">
+                <div class="card border-warning">
+                    <div class="card-header bg-warning text-dark">
+                        <h5><i class="fas fa-cog"></i> 需要配置 AI 服务</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="ai-config-form">
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <div class="mb-3">
+                                        <label for="llm-provider" class="form-label">AI 模型提供商 *</label>
+                                        <select class="form-select" id="llm-provider" required>
+                                            <option value="deepseek" selected>DeepSeek</option>
+                                            <option value="openai">OpenAI (GPT)</option>
+                                            <option value="anthropic">Anthropic (Claude)</option>
+                                            <option value="local">Local LLM</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="api-key" class="form-label">API 密钥 *</label>
+                                        <input type="password" class="form-control" id="api-key" required
+                                               placeholder="请输入 API 密钥">
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="mb-3">
+                                        <label for="model-name" class="form-label">模型名称 (可选)</label>
+                                        <input type="text" class="form-control" id="model-name"
+                                               placeholder="例如：deepseek-chat">
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="mb-3">
+                                        <label class="form-label">&nbsp;</label>
+                                        <button type="submit" class="btn btn-success form-control">
+                                            <i class="fas fa-check"></i> 配置
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Interface (Hidden until configured) -->
+        <div id="main-interface" style="display: none;">
+            <!-- Quick Actions -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-bolt"></i> 快速操作</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <div class="input-group">
+                                        <input type="text" class="form-control" id="quick-hash" 
+                                               placeholder="输入要破解的哈希值...">
+                                        <input type="text" class="form-control" id="quick-context" 
+                                               placeholder="可选：添加上下文信息 (例如：'可能是简单密码')">
+                                        <button class="btn btn-primary" id="quick-crack-btn">
+                                            <i class="fas fa-play"></i> 开始 AI 破解
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <button class="btn btn-info" id="analyze-btn">
+                                        <i class="fas fa-search"></i> 仅分析
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content Tabs -->
+            <ul class="nav nav-tabs" id="mainTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="sessions-tab" data-bs-toggle="tab" data-bs-target="#sessions" type="button" role="tab">
+                        <i class="fas fa-tasks"></i> 活动会话
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="analysis-tab" data-bs-toggle="tab" data-bs-target="#analysis" type="button" role="tab">
+                        <i class="fas fa-chart-line"></i> 智能分析
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="reasoning-tab" data-bs-toggle="tab" data-bs-target="#reasoning" type="button" role="tab">
+                        <i class="fas fa-brain"></i> AI 推理过程
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="mainTabsContent">
+                <!-- Sessions Tab -->
+                <div class="tab-pane fade show active" id="sessions" role="tabpanel">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5><i class="fas fa-robot"></i> AI 破解会话</h5>
+                            <button class="btn btn-sm btn-primary" onclick="refreshSessions()">
+                                <i class="fas fa-sync"></i> 刷新
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-striped" id="sessions-table">
+                                    <thead>
+                                        <tr>
+                                            <th>会话 ID</th>
+                                            <th>目标哈希</th>
+                                            <th>状态</th>
+                                            <th>进度</th>
+                                            <th>结果</th>
+                                            <th>AI 尝试次数</th>
+                                            <th>操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="sessions-tbody">
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted">暂无活动会话</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analysis Tab -->
+                <div class="tab-pane fade" id="analysis" role="tabpanel">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-microscope"></i> 密码分析</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="analysis-results">
+                                <div class="text-center text-muted">
+                                    <i class="fas fa-info-circle fa-2x mb-3"></i>
+                                    <p>使用「仅分析」按钮获取 AI 对哈希的智能分析</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Reasoning Tab -->
+                <div class="tab-pane fade" id="reasoning" role="tabpanel">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-brain"></i> AI 决策过程</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="reasoning-content">
+                                <div class="text-center text-muted">
+                                    <i class="fas fa-robot fa-2x mb-3"></i>
+                                    <p>AI 推理过程将在破解会话期间显示在这里</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Session Details Modal -->
+    <div class="modal fade" id="sessionDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">会话详情</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="sessionDetailsBody">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analysis Modal -->
+    <div class="modal fade" id="analysisModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">哈希分析</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="analysisModalBody">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Password Found Modal -->
+    <div class="modal fade" id="passwordFoundModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content border-success">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title">
+                        <i class="fas fa-check-circle"></i> 密码破解成功！
+                    </h5>
+                </div>
+                <div class="modal-body text-center">
+                    <div class="alert alert-success">
+                        <h4>🎉 成功！</h4>
+                        <p>AI 已成功破解密码：</p>
+                        <div class="password-result">
+                            <code id="found-password"></code>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-success" data-bs-dismiss="modal">太棒了！</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.1.3/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.0/socket.io.js"></script>
+    <script src="{{ url_for('static', filename='js/ai_app.js') }}"></script>
+</body>
+</html>
